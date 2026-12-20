@@ -1,0 +1,130 @@
+version: '3.8'
+
+services:
+  # ===============================================
+  # BANCO DE DADOS: MySQL
+  # ===============================================
+  db:
+    image: mysql:8.0
+    container_name: mysql-todo-db
+    restart: always
+    environment:
+      MYSQL_DATABASE: 'todo_db'
+      MYSQL_ROOT_PASSWORD: 'rootpassword'
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - cloud-network
+
+  # ===============================================
+  # BACKEND: Instâncias da API Node.js
+  # ===============================================
+  app1:
+    build: ./back-end
+    container_name: todo-api-app1
+    restart: always
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: todo_db
+      DB_PORT: 3306
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - cloud-network
+
+  app2:
+    build: ./back-end
+    container_name: todo-api-app2
+    restart: always
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: todo_db
+      DB_PORT: 3306
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - cloud-network
+
+  app3:
+    build: ./back-end
+    container_name: todo-api-app3
+    restart: always
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: todo_db
+      DB_PORT: 3306
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - cloud-network
+
+  app4:
+    build: ./back-end
+    container_name: todo-api-app4
+    restart: always
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: rootpassword
+      DB_NAME: todo_db
+      DB_PORT: 3306
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - cloud-network
+
+  # ===============================================
+  # REVERSE PROXY / LOAD BALANCER
+  # ===============================================
+  nginx:
+    build: ./nginx
+    container_name: nginx-load-balancer
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - app1
+      - app2
+      - app3
+      - app4
+    networks:
+      - cloud-network
+
+  # ===============================================
+  # FRONT-END: React + Nginx
+  # ===============================================
+  frontend:
+    build: ./front-end
+    container_name: to-do-list-react
+    restart: always
+    ports:
+      - "8080:80"
+    depends_on:
+      - nginx
+    networks:
+      - cloud-network
+
+volumes:
+  db_data:
+
+networks:
+  cloud-network:
+    driver: bridge
